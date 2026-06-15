@@ -1,0 +1,80 @@
+# ─── Cerberus DevSecOps Pipeline Integration ───────────────────────
+# GitHub Actions Workflow Template
+#
+# This workflow integrates Cerberus security scanning into your CI/CD pipeline.
+# It runs SAST, SCA, and Secrets scans on every push, and evaluates a security
+# gate before allowing deployment.
+#
+# Setup:
+#   1. Add CERBERUS_API_KEY to your repository secrets
+#   2. Add CERBERUS_URL (e.g. https://cerberus.example.com)
+#   3. Set PROJECT_ID to your Cerberus project ID
+#
+# ────────────────────────────────────────────────────────────────────
+
+name: Cerberus Security Gate
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  CERBERUS_URL: ${{ secrets.CERBERUS_URL }}
+  CERBERUS_API_KEY: ${{ secrets.CERBERUS_API_KEY }}
+  PROJECT_ID: 1  # Update with your project ID
+
+jobs:
+  security-scan:
+    name: 🔱 Cerberus Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: 🔍 Run Full Security Scan
+        id: scan
+        run: |
+          echo "Triggering Cerberus full security scan..."
+          RESULT=$(curl -s -X POST \
+            "${CERBERUS_URL}/api/ci_pipeline.php?action=scan" \
+            -H "X-Cerberus-Key: ${CERBERUS_API_KEY}" \
+            -d "project_id=${PROJECT_ID}" \
+            -d "scan_type=full" \
+            -d "source_path=${{ github.workspace }}")
+          echo "Scan result: $RESULT"
+          echo "scan_result=$RESULT" >> $GITHUB_OUTPUT
+
+      - name: 🛡️ Evaluate Security Gate
+        id: gate
+        run: |
+          echo "Evaluating Cerberus security gate..."
+          GATE=$(curl -s -w "\n%{http_code}" \
+            "${CERBERUS_URL}/api/ci_pipeline.php?action=gate&project_id=${PROJECT_ID}&min_score=70&max_critical=0&max_high=3" \
+            -H "X-Cerberus-Key: ${CERBERUS_API_KEY}")
+          HTTP_CODE=$(echo "$GATE" | tail -1)
+          BODY=$(echo "$GATE" | head -n -1)
+          echo "Gate response: $BODY"
+          echo "HTTP code: $HTTP_CODE"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Security gate FAILED. Pipeline blocked by Cerberus."
+            echo "$BODY" | jq -r '.reasons[]' 2>/dev/null || true
+            exit 1
+          fi
+          echo "✅ Security gate PASSED."
+
+      - name: 📊 Fetch Cerberus Health Index
+        if: always()
+        run: |
+          HEALTH=$(curl -s \
+            "${CERBERUS_URL}/api/ci_pipeline.php?action=health&project_id=${PROJECT_ID}" \
+            -H "X-Cerberus-Key: ${CERBERUS_API_KEY}")
+          echo "## 🔱 Cerberus Security Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          INDEX=$(echo "$HEALTH" | jq -r '.data.cerberus_index // "N/A"')
+          STATUS=$(echo "$HEALTH" | jq -r '.data.status // "N/A"')
+          echo "| Metric | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Cerberus Index | **${INDEX}** |" >> $GITHUB_STEP_SUMMARY
+          echo "| Status | ${STATUS} |" >> $GITHUB_STEP_SUMMARY

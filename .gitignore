@@ -1,0 +1,24 @@
+config/secrets.php
+
+# Ignore heavy raw 8K background assets to comply with Hugging Face hooks
+assets/img/*_8k.jpg
+
+# Ignore local database configs if they contain overrides
+.env
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore local root development/testing files (now clean in tests/ directory)
+/check_db.php
+/check_syntax.php
+/debug_url.php
+/move.php
+/ping.txt
+/test_*.php
+
+# Ignore dynamic storage directory (session cache, scan logs, temp files)
+/storage/
+
+
