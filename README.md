@@ -1,6 +1,6 @@
 # 🔱 CERBERUS — DevSecOps Pipeline Management Platform
 
-Production-grade web platform that embeds SAST · SCA · Secrets · DAST scanning into every CI/CD pipeline run, with policy gates, vulnerability lifecycle management, RBAC, and an immutable audit trail.
+Web platform that embeds SAST · SCA · Secrets · DAST scanning into every CI/CD pipeline run, with policy gates, vulnerability lifecycle management, RBAC, and an immutable audit trail.
 
 **Stack:** PHP 8.1 · MySQL 8.0 · Java 17 · Apache 2.4 · HTML5 / CSS3 / ES2020
 **Design:** HashiCorp dark marketing system — black canvas, charcoal surface lifts, eyebrow section labels, per-product accents as scan-type identity, no neon, no glow.
@@ -32,7 +32,7 @@ You can deploy Cerberus, its database, and all dependencies instantly using Dock
 
 4. **Configure DB credentials** (only if your XAMPP MySQL uses a non-default password) by editing `config/database.php`. Defaults assume `root` / empty password / `localhost`.
 
-5. **Compile the Java SAST engine** (optional — the platform runs without it; mock scans still work):
+5. **Compile the Java SAST engine** (optional — without it the platform runs with mock scan results):
    ```bash
    cd scanner
    bash build.sh
